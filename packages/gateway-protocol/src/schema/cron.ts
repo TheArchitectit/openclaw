@@ -34,6 +34,13 @@ function cronRunStatusSchema(options: Record<string, unknown> = {}) {
 
 const CronRunStatusSchema = cronRunStatusSchema();
 const CronCompletionStatusSchema = stringLiteralUnion(["succeeded", "failed", "unknown"]);
+// Typed, closed set of producer-authored reasons a run stopped early.
+// Closed on purpose: an unrecognised cause must not decode as one of these.
+const CronCompletionCauseSchema = Type.Union([
+  Type.Literal("gateway-restart"),
+  Type.Literal("owner-unavailable"),
+  Type.Literal("budget-exhausted"),
+]);
 const CronConfigRevisionSchema = Type.String({ minLength: 1, maxLength: 128 });
 const DeprecatedCronRunStatusSchema = cronRunStatusSchema({
   deprecated: true,
@@ -725,6 +732,7 @@ export const CronRunLogEntrySchema = closedObject({
   action: Type.Literal("finished"),
   status: Type.Optional(CronRunStatusSchema),
   completionStatus: Type.Optional(CronCompletionStatusSchema),
+  completionCause: Type.Optional(CronCompletionCauseSchema),
   error: Type.Optional(Type.String()),
   errorReason: Type.Optional(FailoverReasonSchema),
   summary: Type.Optional(Type.String()),

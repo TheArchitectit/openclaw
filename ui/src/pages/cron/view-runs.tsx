@@ -573,6 +573,16 @@ function runStatusLabel(entry: CronRunLogEntry): string {
   if (requiredDeliveryFailed(entry)) {
     return t("cron.runs.deliveryNotDelivered");
   }
+  // Producer-recorded stop reason wins: it says WHY the run ended.
+  if (entry.completionCause === "gateway-restart") {
+    return t("cron.runs.causeGatewayRestart");
+  }
+  if (entry.completionCause === "owner-unavailable") {
+    return t("cron.runs.causeOwnerUnavailable");
+  }
+  if (entry.completionCause === "budget-exhausted") {
+    return t("cron.runs.causeBudgetExhausted");
+  }
   const value = entry.status;
   const completion = entry.completionStatus;
   const label = executionLabel(entry);

@@ -113,6 +113,43 @@ describe("cron view run history", () => {
     });
   });
 
+  it("prefers the producer-recorded completionCause over a generic failure label", async () => {
+    // A typed stop reason says WHY the run ended; a bare "Error" does not.
+    const cases: Array<[CronRunLogEntry["completionCause"], string]> = [
+      ["gateway-restart", "Stopped by gateway restart"],
+      ["owner-unavailable", "Stopped — owner unavailable"],
+      ["budget-exhausted", "Stopped — token budget reached"],
+    ];
+    const runs = cases.map(([cause], index) =>
+      createRun({
+        ts: cases.length - index,
+        status: "error",
+        completionStatus: "failed",
+        completionCause: cause,
+      }),
+    );
+    const container = await renderView({ runs }, "job");
+    const entries = [...container.querySelectorAll(".cron-run-entry")];
+    expect(entries).toHaveLength(cases.length);
+    cases.forEach(([, title], index) => {
+      expect(entryText(entries[index]!, "title")?.replace(/\s+/g, " ").trim()).toBe(title);
+    });
+  });
+
+  it("falls back to the generic failure label when no completionCause is recorded", async () => {
+    // Legacy rows predate completionCause; they must not reclassify silently.
+    const container = await renderView(
+      { runs: [createRun({ status: "error", completionStatus: "failed" })] },
+      "job",
+    );
+    const entry = container.querySelector(".cron-run-entry");
+    expect(
+      entryText(entry ?? undefined, "title")
+        ?.replace(/\s+/g, " ")
+        .trim(),
+    ).toBe("Error");
+  });
+
   it("renders a condition-script failure once, without unknown delivery or a transcript", async () => {
     const error = `cron trigger evaluation failed (internal_error): Error: ${Array(80).fill("HTTP 403").join(", ")}`;
     const container = await renderView(

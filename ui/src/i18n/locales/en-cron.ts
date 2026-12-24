@@ -185,6 +185,10 @@ const enCron = {
       runStatusSkipped: "Skipped",
       runStatusUnknown: "Unknown",
       runStatusRunning: "Running",
+      // Typed producer-authored stop reasons (completionCause).
+      causeGatewayRestart: "Stopped by gateway restart",
+      causeOwnerUnavailable: "Stopped — owner unavailable",
+      causeBudgetExhausted: "Stopped — token budget reached",
       deliveryDelivered: "Delivered",
       deliveryNotDelivered: "Not delivered",
       deliveryUnknown: "Unknown",
